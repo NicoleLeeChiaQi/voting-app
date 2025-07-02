@@ -5,6 +5,8 @@ import { voteSchema } from "@/lib/validations";
 const TURNSTILE_SECRET_KEY = process.env.TURNSTILE_SECRET_KEY!;
 const CAPTCHA_ENABLED = process.env.CAPTCHA_ENABLED === "true";
 
+console.log("CAPTCHA_ENABLED:", CAPTCHA_ENABLED);
+
 export async function POST(request: NextRequest) {
   try {
     console.log("Rebuilding... ✅");
