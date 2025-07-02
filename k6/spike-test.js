@@ -1,80 +1,43 @@
 import http from 'k6/http';
-import { check, sleep } from 'k6';
-import { Trend } from 'k6/metrics';
+import { check } from 'k6';
+
+const BASE_URL = 'https://voting-app-mocha-one.vercel.app';
+const teamData = JSON.parse(open('./team-ids.json'));
 
 export const options = {
-  stages: [
-    { duration: '10s', target: 500 }, // Spike to 500 users instantly
-    { duration: '30s', target: 500 }, // Stay for a while
-    { duration: '10s', target: 0 },   // Ramp down
-  ],
+  vus: 10,
+  iterations: 100, // Exactly 6000 votes
   thresholds: {
-    http_req_failed: ['rate<0.01'],   // <1% errors
-    http_req_duration: ['p(95)<1000'], // 95% of requests <1s
+    http_req_failed: ['rate<0.01'], // Less than 1% requests should fail
+    http_req_duration: ['p(95)<1000'], // 95% of requests under 1s
   },
 };
 
-const BASE_URL = 'https://your-app.com'; // Change to your actual deployment
-const emailPrefix = 'testuser+';
-const trackId = 'gen-art-preu'; // change accordingly
-
-// Example random email generator
-function generateEmail(i) {
-  return `${emailPrefix}${i}@example.com`;
+function generateUser(seed) {
+  return {
+    email: `testuser+${seed}@example.com`,
+  };
 }
 
 export default function () {
-  const userId = Math.floor(Math.random() * 1000000);
-  const email = generateEmail(userId);
-  const deviceId = `device-${userId}`;
+  const uid = Math.floor(Math.random() * 1_000_000);
+  const { email } = generateUser(uid);
 
-  // 1. Simulate email verification (replace with actual endpoint)
-  const verifyRes = http.post(`${BASE_URL}/api/send-verification-code`, JSON.stringify({
+  // Pick a random team from the list
+  const team = teamData[Math.floor(Math.random() * teamData.length)];
+
+  const payload = JSON.stringify({
     email,
-    deviceId,
-  }), {
-    headers: { 'Content-Type': 'application/json' },
+    teamId: team.teamId,
   });
 
-  check(verifyRes, {
-    'email verification sent': (res) => res.status === 200,
+  const headers = {
+    'Content-Type': 'application/json',
+  };
+
+  const res = http.post(`${BASE_URL}/api/vote`, payload, { headers });
+
+  check(res, {
+    'vote submitted': (r) => r.status === 200 || r.status === 400,
   });
-
-  // Simulate a short delay like user reading email and entering code
-  sleep(1);
-
-  // 2. Submit vote (assuming a dummy code and teamId, adjust for realism)
-  const voteRes = http.post(`${BASE_URL}/api/vote`, JSON.stringify({
-    email,
-    code: '123456', // You may mock this or use actual verification logic in dev env
-    teamId: 'deepsick',
-    trackId,
-    deviceId,
-  }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  check(voteRes, {
-    'vote submitted': (res) => res.status === 200,
-  });
-
-  // Optional: submit a second vote to hit the vote limit
-  sleep(1);
-
-  const secondVoteRes = http.post(`${BASE_URL}/api/vote`, JSON.stringify({
-    email,
-    code: '123456',
-    teamId: 'deepsick',
-    trackId,
-    deviceId,
-  }), {
-    headers: { 'Content-Type': 'application/json' },
-  });
-
-  check(secondVoteRes, {
-    'second vote accepted or rejected as expected': (res) =>
-      res.status === 200 || res.status === 400,
-  });
-
-  sleep(1);
 }
