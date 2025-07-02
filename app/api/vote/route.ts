@@ -7,6 +7,7 @@ const CAPTCHA_ENABLED = process.env.CAPTCHA_ENABLED === "true";
 
 export async function POST(request: NextRequest) {
   try {
+    console.log("Rebuilding... ✅");
     console.log("Vote submission started");
 
     const body = await request.json();
