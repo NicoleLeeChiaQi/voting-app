@@ -1,7 +1,7 @@
 import http from 'k6/http';
 import { check } from 'k6';
 
-const BASE_URL = 'https://voting-app-mocha-one.vercel.app';
+const BASE_URL = 'https://voting-app-peach.vercel.app';
 const teamData = JSON.parse(open('./team-ids.json'));
 
 export const options = {
